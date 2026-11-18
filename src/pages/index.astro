@@ -25,7 +25,9 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homePath = getRelativeLocaleUrl(locale, "");
 ---
 
-<Layout>
+<Layout
+  shareTitle={`${config.site.title} | SQL Server, PostgreSQL & cloud database deep dives`}
+>
   <Header />
   <main
     id="main-content"

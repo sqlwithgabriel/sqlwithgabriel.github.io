@@ -87,25 +87,25 @@ export const GET: APIRoute = async context => {
                         style: {
                           display: "flex",
                           flexDirection: "column",
-                          justifyContent: "center",
-                          alignItems: "center",
-                          height: "90%",
-                          maxHeight: "90%",
+                          maxHeight: "84%",
                           overflow: "hidden",
-                          textAlign: "center",
                         },
                         children: [
                           {
-                            type: "p",
+                            type: "div",
                             props: {
-                              style: { fontSize: 72, fontWeight: "bold" },
+                              style: { fontSize: 96, fontWeight: "bold" },
                               children: config.site.title,
                             },
                           },
                           {
-                            type: "p",
+                            type: "div",
                             props: {
-                              style: { fontSize: 28 },
+                              style: {
+                                fontSize: 36,
+                                marginTop: "28px",
+                                lineHeight: 1.35,
+                              },
                               children: config.site.description,
                             },
                           },
@@ -117,18 +117,45 @@ export const GET: APIRoute = async context => {
                       props: {
                         style: {
                           display: "flex",
-                          justifyContent: "flex-end",
+                          justifyContent: "space-between",
                           width: "100%",
                           marginBottom: "8px",
                           fontSize: 28,
                         },
-                        children: {
-                          type: "span",
-                          props: {
-                            style: { overflow: "hidden", fontWeight: "bold" },
-                            children: new URL(config.site.url).hostname,
+                        children: [
+                          {
+                            type: "span",
+                            props: {
+                              children: [
+                                "by ",
+                                {
+                                  type: "span",
+                                  props: {
+                                    style: { color: "transparent" },
+                                    children: '"',
+                                  },
+                                },
+                                {
+                                  type: "span",
+                                  props: {
+                                    style: {
+                                      overflow: "hidden",
+                                      fontWeight: "bold",
+                                    },
+                                    children: config.site.author,
+                                  },
+                                },
+                              ],
+                            },
                           },
-                        },
+                          {
+                            type: "span",
+                            props: {
+                              style: { overflow: "hidden", fontWeight: "bold" },
+                              children: new URL(config.site.url).hostname,
+                            },
+                          },
+                        ],
                       },
                     },
                   ],

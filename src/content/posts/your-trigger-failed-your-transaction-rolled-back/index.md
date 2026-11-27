@@ -4,9 +4,11 @@ description: "An error inside a trigger can roll back the statement that fired i
 pubDatetime: 2026-11-27T12:00:00Z
 ---
 
-The first of the four ACID properties of relational databases is Atomicity. It guarantees that all operations inside a transaction are treated as a single unit. So either all of them are applied, or none of them is. In other words, if a transaction has 5 commands and one of them fails, the idea is that all 5 are rolled back, even though only one of them had a problem. In SQL Server, though, that depends on the SET XACT_ABORT setting. With the default (OFF), many errors roll back only the statement that failed, and the transaction keeps going.
+The first of the four ACID properties of relational databases is Atomicity. It guarantees that all operations inside a transaction are treated as a single unit. So either all of them are applied, or none of them is. In other words, if a transaction has 5 commands and one of them fails, the idea is that all 5 are rolled back, even though only one of them had a problem.
 
-Triggers are where this really shows up. The trigger and the statement that fires it are treated as a single transaction, so every operation the trigger performs belongs to the same logical unit of work. And inside a trigger, XACT_ABORT is ON by default. So if the trigger raises an error, SQL Server treats it as a failure of the transaction as a whole, and rolls back the statement that fired the trigger too.
+In SQL Server, though, that depends on the SET XACT_ABORT setting. With the default (OFF), many errors roll back only the statement that failed, and the transaction keeps going.
+
+Triggers are an example of where this shows up. The trigger and the statement that fires it are treated as a single transaction, so every operation the trigger performs belongs to the same logical unit of work. And inside a trigger, XACT_ABORT is ON by default. So if the trigger raises an error, SQL Server treats it as a failure of the transaction as a whole, and rolls back the statement that fired the trigger too.
 
 ## Table of contents
 
@@ -249,7 +251,7 @@ The SET XACT_ABORT documentation warns about this. Depending on the error, the e
 
 There's no reliable solution that covers every scenario and keeps the whole transaction from rolling back when an error happens inside a trigger. We could add a lot of validation to the trigger to reduce the number of possible errors, but keep in mind that **the more commands we add to a trigger, the more resources it needs to run, which can cause other problems, like slower queries.**
 
-That's because the trigger runs inside the same transaction as the statement that fired it. The statement only finishes when the trigger finishes, so every second the trigger takes is added to the total execution time of the main query. In the linked server test, for example, the update waited about 15 seconds for the login timeout before it failed.
+That's because the trigger runs inside the same transaction as the statement that fired it. The statement only finishes when the trigger finishes, so every second the trigger takes is added to the total execution time of the main query. In the linked server test, for example, the update had to wait for the remote login timeout before it failed.
 
 **What matters here is knowing how rollback behaves with triggers, and always being careful when you create them, so that an error in a trigger doesn't directly hurt the execution of other queries.**
 

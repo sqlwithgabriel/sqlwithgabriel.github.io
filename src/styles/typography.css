@@ -60,6 +60,9 @@
     }
 
     table {
+      /* On small screens, wide tables scroll inside their own box instead of the whole page */
+      @apply max-md:block max-md:max-w-full max-md:overflow-x-auto;
+
       th,
       td {
         @apply border-border border p-2;

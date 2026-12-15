@@ -8,6 +8,7 @@ import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { toTransitionName } from "@/utils/toTransitionName";
 import { shortHash } from "@/utils/shortHash";
+import { OG_DESIGN_VERSION } from "@/utils/ogCard";
 import { plainTitle, strikeTitle, titleHtml } from "@/utils/titleMarkup";
 import EditPost from "./_components/EditPost.astro";
 import ShareLinks from "./_components/ShareLinks.astro";
@@ -90,7 +91,7 @@ if (!ogImageUrl && config.features.dynamicOgImage) {
   // Version by the inputs the generated image renders, so URL-keyed social
   // caches (LinkedIn) refetch when they change.
   const ogVersion = shortHash(
-    [title, post.data.author, config.site.title].join("\n")
+    [OG_DESIGN_VERSION, title, post.data.author, config.site.title].join("\n")
   );
   ogImageUrl = `${postUrl}/index.png?v=${ogVersion}`;
 }

@@ -1,6 +1,7 @@
 import type { ResolvedAstroPaperConfig } from "@/types/config";
 import { getAssetPath } from "./withBase";
 import { shortHash } from "./shortHash";
+import { OG_DESIGN_VERSION } from "./ogCard";
 
 const publicFiles = import.meta.glob("/public/*", { eager: false });
 
@@ -38,7 +39,9 @@ export function resolveDefaultOgImagePath(
     // Version by the inputs the generated image renders, so URL-keyed social
     // caches (LinkedIn, WhatsApp) refetch when they change.
     const { title, description, author, url } = config.site;
-    const ogVersion = shortHash([title, description, author, url].join("\n"));
+    const ogVersion = shortHash(
+      [OG_DESIGN_VERSION, title, description, author, url].join("\n")
+    );
     return `${getAssetPath("og.png")}?v=${ogVersion}`;
   }
 

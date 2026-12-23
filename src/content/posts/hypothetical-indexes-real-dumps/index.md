@@ -1,7 +1,7 @@
 ---
 title: "Hypothetical Indexes, Real Dumps"
 description: "Asking Copilot in SSMS to test an index on a slow view was enough for it to trigger a stack dump in SQL Server, and Copilot never noticed."
-pubDatetime: 2026-12-22T20:00:00Z
+pubDatetime: 2026-12-23T05:15:00Z
 ---
 
 Picture a slow report. It reads a view that sums orders per customer, and the table behind it has grown. Before building a real index on the view, which would take minutes and a few GB, I did the sensible thing and asked Copilot in SSMS 22 whether the index was even worth it first.
@@ -88,7 +88,9 @@ EXEC sp_readerrorlog 0, 1, N'Stack Dump';
 
 When the SELECT with NOEXPAND is compiled, SQL Server hits an access violation. The errorlog shows EXCEPTION_ACCESS_VIOLATION, a stack dump being written to a SQLDump file, and error 17310, and SQL Server ends that session. In my tests the instance stayed up and never restarted. The query doesn't even need to run. Asking only for the estimated plan was enough to get the same result. My focus here was SQL Server 2025, but it's likely this also happens on older versions.
 
-My reading of the tests is that the view ends up with no real index to read. The hypothetical clustered index is stored with index_id 2, not 1, and NOEXPAND tells the optimizer to treat the view like a table with a clustered index. With no index at all, the same query gets a clean error. And if I create the real clustered index after the hypothetical one, the error goes away, even with the hypothetical index still there. So the hypothetical index alone isn't the problem. The problem is having it without a real one behind it. That's still an interpretation of the symptoms, not something I can prove, and I couldn't find this case documented anywhere. I reported it to Microsoft, and you can follow or upvote it [here](https://feedback.azure.com/d365community/idea/08747006-8ffe-f111-bcef-6045bdb6277d).
+My reading of the tests is that the view ends up with no real index to read. The hypothetical clustered index is stored with index_id 2, not 1, and NOEXPAND tells the optimizer to treat the view like a table with a clustered index. With no index at all, the same query gets a clean error. And if I create the real clustered index after the hypothetical one, the error goes away, even with the hypothetical index still there. So the hypothetical index alone isn't the problem. The problem is having it without a real one behind it.
+
+That's still an interpretation of the symptoms, not something I can prove, and I couldn't find this case documented anywhere. I reported it to Microsoft, and you can follow or upvote it [here](https://feedback.azure.com/d365community/idea/08747006-8ffe-f111-bcef-6045bdb6277d).
 
 ## What this really says
 

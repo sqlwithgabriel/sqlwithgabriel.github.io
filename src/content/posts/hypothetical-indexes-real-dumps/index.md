@@ -88,7 +88,7 @@ EXEC sp_readerrorlog 0, 1, N'Stack Dump';
 
 When the SELECT with NOEXPAND is compiled, SQL Server hits an access violation. The errorlog shows EXCEPTION_ACCESS_VIOLATION, a stack dump being written to a SQLDump file, and error 17310, and SQL Server ends that session. In my tests the instance stayed up and never restarted. The query doesn't even need to run. Asking only for the estimated plan was enough to get the same result. My focus here was SQL Server 2025, but it's likely this also happens on older versions.
 
-My reading of the tests is that the view ends up with no real index to read. The hypothetical clustered index is stored with index_id 2, not 1, and NOEXPAND tells the optimizer to treat the view like a table with a clustered index. With no index at all, the same query gets a clean error. And if I create the real clustered index after the hypothetical one, the error goes away, even with the hypothetical index still there. So the hypothetical index alone isn't the problem. The problem is having it without a real one behind it. That's still an interpretation of the symptoms, not something I can prove, and I couldn't find this case documented anywhere.
+My reading of the tests is that the view ends up with no real index to read. The hypothetical clustered index is stored with index_id 2, not 1, and NOEXPAND tells the optimizer to treat the view like a table with a clustered index. With no index at all, the same query gets a clean error. And if I create the real clustered index after the hypothetical one, the error goes away, even with the hypothetical index still there. So the hypothetical index alone isn't the problem. The problem is having it without a real one behind it. That's still an interpretation of the symptoms, not something I can prove, and I couldn't find this case documented anywhere. I reported it to Microsoft, and you can follow or upvote it [here](https://feedback.azure.com/d365community/idea/08747006-8ffe-f111-bcef-6045bdb6277d).
 
 ## What this really says
 
@@ -98,7 +98,7 @@ The difference is in what happens around those commands. A DBA usually knows the
 
 That's why it's worth validating what AI is about to execute, even when the command looks harmless. It also raises a question we'll have to answer more and more often. How far should we let AI run commands in production?
 
-So I'd be careful with hypothetical indexes and avoid testing them directly in production, especially on views. If you want to evaluate an indexed view, a test environment is a safer place to do it.
+It's also worth remembering that STATISTICS_ONLY, the option that creates a hypothetical index, isn't documented in [CREATE INDEX](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql). So I'd avoid running it in production, especially on views. If you want to evaluate an indexed view, a test environment is a safer place to do it.
 
 I also found other scenarios where a hypothetical index ends in a dump, and I'll cover those in a separate post.
 

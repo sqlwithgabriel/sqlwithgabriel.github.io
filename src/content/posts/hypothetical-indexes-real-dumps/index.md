@@ -25,11 +25,11 @@ I asked Copilot to test a hypothetical index on the view, to make sure the query
 
 ![The prompt asking Copilot to test a hypothetical index on the view, and Copilot planning a hypothetical clustered index inside a transaction](./images/01-copilot-prompt-hypothetical-index.png)
 
-Copilot read the view definition and, inside a transaction, created a hypothetical clustered index on the view, with statistics but no data. It checked that is_hypothetical was 1 and tried to compile the report with an explicit index hint. SQL Server rejected the hint, saying the index didn't exist. Without the hint, the plan ignored the index. Next it compiled the query with NOEXPAND, which is the way to force a query through a view's index, and got an internal query processor error. It rolled the transaction back, confirmed the test index was gone, and reported that it couldn't prove the benefit.
+Copilot read the view definition and, inside a transaction, created a hypothetical clustered index on the view, with statistics but no data. It checked that is_hypothetical was 1 and asked for the estimated plan with an explicit index hint. SQL Server rejected the hint, saying the index didn't exist. Next it tried NOEXPAND, which is the way to force a query through a view's index, and got an internal query processor error. It also compiled the report without any hint, and that plan ignored the index. Then it rolled back, confirmed the test index was gone, and reported that it couldn't prove the benefit.
 
 ![Copilot reporting that the NOEXPAND compile returned an internal query processor error and that it rolled the transaction back](./images/02-copilot-noexpand-error.png)
 
-On the server, that NOEXPAND compile had produced a stack dump. The errorlog shows it being written to SQLDump0243.txt. The session survived with error 8624, and sys.dm_server_memory_dumps stayed empty, because no .mdmp file was generated. Anyone watching only that DMV wouldn't see it.
+On the server, that NOEXPAND compile had produced a stack dump. The errorlog shows it being written to SQLDump0243.txt. The session survived with error 8624, and sys.dm_server_memory_dumps stayed empty, because no .mdmp file was written. Anyone watching only that DMV wouldn't see it.
 
 ![The SQL Server errorlog showing the stack dump being written to SQLDump0243.txt](./images/03-errorlog-stack-dump.png)
 
@@ -86,7 +86,7 @@ EXEC sp_readerrorlog 0, 1, N'Stack Dump';
 
 ## What happens on the server
 
-When the SELECT with NOEXPAND is compiled, SQL Server hits an access violation. The errorlog shows EXCEPTION_ACCESS_VIOLATION, a stack dump being written to a SQLDump file, and error 17310, and SQL Server ends that session. In my tests the instance stayed up and never restarted. The query doesn't even need to run. Asking only for the estimated plan was enough to get the same result. My focus here was SQL Server 2025, but it's likely this also happens on older versions.
+When the SELECT with NOEXPAND is compiled, SQL Server hits an access violation. The errorlog shows EXCEPTION_ACCESS_VIOLATION, a stack dump being written to a SQLDump file, and error 17310, and SQL Server ends that session. In my tests the instance stayed up and never restarted. The query doesn't even need to run. Asking only for the estimated plan was enough to get the same result. My focus here was SQL Server 2025, but I also reproduced the basic case on SQL Server 2016 SP3 and 2022 CU28.
 
 My reading of the tests is that the view ends up with no real index to read. The hypothetical clustered index is stored with index_id 2, not 1, and NOEXPAND tells the optimizer to treat the view like a table with a clustered index. With no index at all, the same query gets a clean error. And if I create the real clustered index after the hypothetical one, the error goes away, even with the hypothetical index still there. So the hypothetical index alone isn't the problem. The problem is having it without a real one behind it.
 
@@ -94,11 +94,13 @@ That's still an interpretation of the symptoms, not something I can prove, and I
 
 ## What this really says
 
-To be fair, Copilot wasn't the root problem. It ran the same commands a DBA or a tuning script would run to test an index cheaply, and the bug is in how SQL Server handles a hypothetical index on a view. Anyone who runs those commands lands in the same place, with or without AI.
+To be fair, Copilot wasn't the root problem. It ran the same commands a DBA or a tuning script would run to test an index cheaply, and the bug is in how SQL Server handles a hypothetical index on a view. Anyone who runs those commands can hit the same bug, with or without AI.
 
 The difference is in what happens around those commands. A DBA usually knows the environment and would probably stop to investigate an internal query processor error. Copilot treated it as a test that didn't work and went on with its answer.
 
-That's why it's worth validating what AI is about to execute, even when the command looks harmless. It also raises a question we'll have to answer more and more often. How far should we let AI run commands in production?
+In this case the instance stayed up. But that's not something to count on. Depending on what is executed and which bug it hits, an access violation can also take the whole instance down.
+
+That's why it's worth validating what AI is about to execute, even when the command looks harmless. It also raises a question we'll have to answer more and more often. How far should we let AI run commands on production databases?
 
 It's also worth remembering that STATISTICS_ONLY, the option that creates a hypothetical index, isn't documented in [CREATE INDEX](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql). So I'd avoid running it in production, especially on views. If you want to evaluate an indexed view, a test environment is a safer place to do it.
 
